@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agenda Scuola">
+<meta name="theme-color" content="#7c3aed">
+<link rel="manifest" href="./manifest.json">
+<title>📅 Agenda Scolastica</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap');
+
+:root {
+  --bg: #0d0d14;
+  --surface: #13121f;
+  --card: #1c1a2e;
+  --card2: #201e34;
+  --border: #2a2840;
+  --border2: #332f52;
+  --accent: #7c3aed;
+  --accent-soft: rgba(124,58,237,0.15);
+  --cyan: #06b6d4;
+  --orange: #f97316;
+  --text: #ede9fe;
+  --muted: #6b6890;
+  --muted2: #9896b8;
+  --verifica: #ef4444;
+  --studio: #06b6d4;
+  --nota: #f59e0b;
+  --libero: #22c55e;
+  --oggi: #7c3aed;
+  --radius: 14px;
+  --slot-h: 88px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  min-height: 100dvh;
+  overscroll-behavior: none;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 10% 0%, rgba(124,58,237,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 30% at 90% 100%, rgba(6,182,212,0.05) 0%, transparent 70%);
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(13,13,20,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+
+.topbar-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #a78bfa, #06b6d4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.week-label {
+  flex: 1;
+  text-align: center;
+}
+
+.week-label .week-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  display: block;
+}
+
+.week-label .week-range {
+  font-size: 0.72rem;
+  color: var(--muted2);
+  margin-top: 1px;
+}
+
+.nav-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--muted2);
+  font-size: 1rem;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.nav-btn:hover { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+.nav-btn:active { transform: scale(0.93); }
+.nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.today-btn {
+  background: var(--accent-soft);
+  border: 1px solid rgba(124,58,237,0.4);
+  border-radius: 8px;
+  padding: 5px 12px;
+  color: #a78bfa;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.today-btn:hover { background: rgba(124,58,237,0.25); }
+
+/* PROGRESS */
+.progress-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--cyan));
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* ─── STATS STRIP ─── */
+.stats-strip {
+  max-width: 1100px;
+  margin: 12px auto 0;
+  padding: 0 16px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 11px;
+  font-size: 0.65rem;
+  color: var(--muted2);
+}
+.chip .dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+
+/* ─── WEEK GRID ─── */
+.week-grid {
+  max-width: 1100px;
+  margin: 14px auto 0;
+  padding: 0 16px 100px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .week-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 440px) {
+  .week-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+}
+
+/* ─── DAY COLUMN ─── */
+.day-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.day-col.is-oggi {
+  border-color: rgba(124,58,237,0.6);
+  box-shadow: 0 0 0 1px rgba(124,58,237,0.2);
+}
+.day-col.is-past { opacity: 0.55; }
+
+.day-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.day-head.is-oggi-head { background: rgba(124,58,237,0.18); }
+
+.day-nome {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text);
+}
+.day-data {
+  font-size: 0.58rem;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.oggi-badge {
+  display: inline-block;
+  font-size: 0.52rem;
+  background: var(--accent);
+  color: white;
+  border-radius: 3px;
+  padding: 1px 5px;
+  margin-top: 2px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ─── SLOTS ─── */
+.slots {
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.slot {
+  height: var(--slot-h);
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  cursor: pointer;
+  transition: all 0.15s;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.slot:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.slot:active { transform: scale(0.97); }
+
+.slot.t-verifica { border-color: var(--verifica); background: rgba(239,68,68,0.09); }
+.slot.t-studio   { border-color: var(--studio);   background: rgba(6,182,212,0.08); }
+.slot.t-nota     { border-color: var(--nota);      background: rgba(245,158,11,0.08); }
+.slot.t-libero   { border-color: var(--libero);    background: rgba(34,197,94,0.06); }
+
+.slot-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 7px 3px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.slot-ora { font-size: 0.53rem; color: var(--muted); letter-spacing: 0.04em; }
+
+.slot-tag {
+  font-size: 0.49rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.t-verifica .slot-tag { background: rgba(239,68,68,0.22); color: var(--verifica); }
+.t-studio   .slot-tag { background: rgba(6,182,212,0.2);  color: var(--studio); }
+.t-nota     .slot-tag { background: rgba(245,158,11,0.2); color: var(--nota); }
+.t-libero   .slot-tag { background: rgba(34,197,94,0.16); color: var(--libero); }
+
+.slot-body {
+  padding: 4px 7px 5px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.slot-materia {
+  font-family: 'Syne', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.slot-argomento {
+  font-size: 0.58rem;
+  color: var(--muted2);
+  line-height: 1.3;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.slot-empty-wrap {
+  display: flex; align-items: center; justify-content: center;
+  flex: 1;
+}
+.slot-empty-hint {
+  font-size: 0.56rem;
+  color: rgba(107,104,144,0.35);
+  pointer-events: none;
+}
+
+/* ─── MODAL ─── */
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.82);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.overlay.open { display: flex; }
+
+@media (min-width: 600px) {
+  .overlay { align-items: center; }
+  .modal { border-radius: 18px !important; max-height: 90vh !important; }
+}
+
+.modal {
+  background: var(--card2);
+  border: 1px solid var(--border2);
+  border-radius: 22px 22px 0 0;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom,0px));
+  width: 100%; max-width: 480px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  animation: up 0.28s cubic-bezier(0.32,0.72,0,1);
+}
+@keyframes up { from { transform: translateY(100%); opacity:0; } to { transform:none; opacity:1; } }
+
+.drag-pill {
+  width: 38px; height: 4px;
+  background: var(--border2); border-radius: 2px;
+  margin: -6px auto 16px;
+}
+
+.modal-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 0.95rem; font-weight: 700;
+  color: var(--text); margin-bottom: 16px;
+}
+.modal-title span { color: #a78bfa; }
+
+.fg { margin-bottom: 12px; }
+.fg label {
+  display: block; font-size: 0.62rem;
+  text-transform: uppercase; letter-spacing: 0.09em;
+  color: var(--muted); margin-bottom: 5px;
+}
+.fg input, .fg textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.84rem;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 0.15s;
+  resize: none;
+  -webkit-appearance: none;
+}
+.fg input:focus, .fg textarea:focus { border-color: var(--accent); }
+
+.type-grid {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 6px;
+}
+.tbn {
+  padding: 9px 2px; border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: transparent; color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.56rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  cursor: pointer; transition: all 0.12s; text-align: center; line-height: 1.5;
+}
+.tbn:hover { border-color: var(--accent); color: var(--text); }
+.tbn.av { border-color: var(--verifica); background: rgba(239,68,68,0.16); color: var(--verifica); }
+.tbn.as { border-color: var(--studio);   background: rgba(6,182,212,0.14); color: var(--studio); }
+.tbn.an { border-color: var(--nota);     background: rgba(245,158,11,0.14); color: var(--nota); }
+.tbn.al { border-color: var(--libero);   background: rgba(34,197,94,0.12); color: var(--libero); }
+
+.modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+.btn {
+  flex:1; padding: 13px; border-radius: 10px; border: none;
+  font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.04em; cursor: pointer; transition: all 0.13s; text-transform: uppercase;
+}
+.btn-save { background: linear-gradient(135deg,#7c3aed,#06b6d4); color: white; }
+.btn-save:hover { opacity: 0.88; }
+.btn-del { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.3); color: var(--verifica); flex:0 0 auto; padding: 13px 15px; font-size:1rem; }
+.btn-x   { background: var(--surface); border: 1px solid var(--border); color: var(--muted); flex:0 0 auto; padding: 13px 15px; font-size:1rem; }
+
+/* ─── WEEK JUMP ─── */
+.week-list-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 11px;
+  color: var(--muted2);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.week-list-btn:hover { border-color: var(--accent); color: var(--text); }
+
+.week-picker-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 300;
+  align-items: flex-end;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+}
+.week-picker-overlay.open { display: flex; }
+.week-picker {
+  background: var(--card2);
+  border: 1px solid var(--border2);
+  border-radius: 22px 22px 0 0;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom,0px));
+  width: 100%; max-width: 480px;
+  max-height: 80dvh;
+  overflow-y: auto;
+  animation: up 0.25s cubic-bezier(0.32,0.72,0,1);
+}
+.week-picker h3 {
+  font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700;
+  margin-bottom: 14px; color: var(--text);
+}
+.week-item {
+  display: flex; align-items: center;
+  padding: 10px 12px; border-radius: 10px;
+  cursor: pointer; transition: background 0.12s; gap: 12px;
+  margin-bottom: 3px;
+}
+.week-item:hover { background: var(--accent-soft); }
+.week-item.current-week { background: var(--accent-soft); border: 1px solid rgba(124,58,237,0.4); }
+.week-item .wi-num {
+  font-size: 0.62rem; color: var(--accent); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em; width: 50px; flex-shrink:0;
+}
+.week-item .wi-range { font-size: 0.7rem; color: var(--muted2); }
+.week-item .wi-count { margin-left: auto; font-size: 0.62rem; color: var(--muted); }
+
+/* FAB */
+.fab { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom,0px)); right: 18px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+  width: 46px; height: 46px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1rem; transition: all 0.15s; color: var(--muted);
+  z-index: 50; box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+}
+.fab:hover { border-color: var(--verifica); color: var(--verifica); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span class="app-title">📅 Agenda Scolastica</span>
+      <div style="display:flex;gap:6px">
+        <button class="today-btn" onclick="goToday()">Oggi</button>
+        <button class="week-list-btn" onclick="openWeekPicker()">Settimane ↓</button>
+      </div>
+    </div>
+    <div class="week-nav">
+      <button class="nav-btn" id="btnPrev" onclick="prevWeek()">‹</button>
+      <div class="week-label">
+        <span class="week-num" id="weekNum">—</span>
+        <span class="week-range" id="weekRange">—</span>
+      </div>
+      <button class="nav-btn" id="btnNext" onclick="nextWeek()">›</button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-strip" id="statsStrip"></div>
+
+<!-- GRID -->
+<div class="week-grid" id="weekGrid"></div>
+
+<!-- FAB -->
+<button class="fab" onclick="resetWeek()" title="Cancella settimana corrente">🗑️</button>
+
+<!-- MODAL SLOT -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="drag-pill"></div>
+    <div class="modal-title">✏️ <span id="mTitle">—</span></div>
+
+    <div class="fg">
+      <label>Tipo</label>
+      <div class="type-grid">
+        <button class="tbn" data-t="verifica" onclick="selType('verifica')">🔴<br>Verifica</button>
+        <button class="tbn" data-t="studio"   onclick="selType('studio')">🔵<br>Studio</button>
+        <button class="tbn" data-t="nota"     onclick="selType('nota')">🟡<br>Nota</button>
+        <button class="tbn" data-t="libero"   onclick="selType('libero')">🟢<br>Libero</button>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>📌 Materia</label>
+      <input id="inpMateria" type="text" placeholder="es. Matematica, Italiano, Storia..." maxlength="40">
+    </div>
+
+    <div class="fg">
+      <label>📖 Argomento / Note</label>
+      <textarea id="inpDettagli" rows="3" placeholder="es. Integrali pag. 120-135, capitolo 5..."></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-save" onclick="saveSlot()">💾 Salva</button>
+      <button class="btn btn-del" id="btnDel" onclick="delSlot()" style="display:none">🗑</button>
+      <button class="btn btn-x"   onclick="closeModal()">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- WEEK PICKER -->
+<div class="week-picker-overlay" id="wpOverlay" onclick="if(event.target===this)closeWP()">
+  <div class="week-picker">
+    <div class="drag-pill"></div>
+    <h3>📆 Scegli settimana</h3>
+    <div id="wpList"></div>
+  </div>
+</div>
+
+<script>
+// ─── COSTANTI ───────────────────────────────────────────────────────
+const MESI = ["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
+const MESI_LONG = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+const GIORNI = ["Lun","Mar","Mer","Gio","Ven","Sab"];
+const GIORNI_LONG = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+const ORE_PER_GIORNO = [5, 6, 5, 5, 6, 5]; // lun mar mer gio ven sab
+const ORE_LABEL = ["1ª ora","2ª ora","3ª ora","4ª ora","5ª ora","6ª ora"];
+const TYPE_LABEL = { verifica:"⚠ Verifica", studio:"📖 Studio", nota:"📌 Nota", libero:"✓ Libero" };
+const KEY = "agenda_v1";
+
+// date range
+const START = new Date(2024, 2, 14); // 14 marzo 2024 (anno scolastico)
+// Use current year context: today is 14 march 2026
+const TODAY = new Date(2026, 2, 14);
+const END   = new Date(2026, 5, 14); // 14 giugno 2026
+
+// ─── WEEKS ──────────────────────────────────────────────────────────
+// Build array of weeks (Monday-Saturday) from START to END
+function getMondayOf(d) {
+  const day = d.getDay(); // 0=sun,1=mon...
+  const diff = (day === 0) ? -6 : 1 - day;
+  const m = new Date(d);
+  m.setDate(d.getDate() + diff);
+  m.setHours(0,0,0,0);
+  return m;
+}
+
+const WEEKS = [];
+let cur = getMondayOf(TODAY);
+// go back to monday of START
+let wStart = getMondayOf(new Date(2026, 2, 14));
+// only go from today's week onward since we want "from here to end of year"
+// but also include past weeks of THIS semester (from 3 feb start of semester roughly)
+// Actually: show from first week that contains TODAY (march 14) to end june
+// Let's start from monday of today's week
+cur = getMondayOf(TODAY);
+while (cur <= END) {
+  WEEKS.push(new Date(cur));
+  cur = new Date(cur);
+  cur.setDate(cur.getDate() + 7);
+}
+
+let currentWeekIdx = 0; // index of current week shown
+
+// ─── STATE ──────────────────────────────────────────────────────────
+let data = {};
+let curKey = null;
+let curType = null;
+
+function load() {
+  try { data = JSON.parse(localStorage.getItem(KEY)) || {}; }
+  catch { data = {}; }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+
+// ─── UTILS ──────────────────────────────────────────────────────────
+function fmtDate(d) {
+  return `${d.getDate()} ${MESI[d.getMonth()]}`;
+}
+function fmtDateFull(d) {
+  return `${d.getDate()} ${MESI_LONG[d.getMonth()]} ${d.getFullYear()}`;
+}
+function isSameDay(a, b) {
+  return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+}
+function isPast(d) {
+  const t = new Date(TODAY); t.setHours(0,0,0,0);
+  const dd = new Date(d); dd.setHours(0,0,0,0);
+  return dd < t;
+}
+function slotKey(date, slotIdx) {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${slotIdx}`;
+}
+function esc(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ─── RENDER ─────────────────────────────────────────────────────────
+function renderWeek() {
+  const monday = WEEKS[currentWeekIdx];
+  const saturday = new Date(monday); saturday.setDate(monday.getDate() + 5);
+
+  // header
+  const wn = currentWeekIdx + 1;
+  document.getElementById("weekNum").textContent = `Settimana ${wn} di ${WEEKS.length}`;
+  document.getElementById("weekRange").textContent = `${fmtDate(monday)} — ${fmtDate(saturday)}`;
+
+  document.getElementById("btnPrev").disabled = currentWeekIdx === 0;
+  document.getElementById("btnNext").disabled = currentWeekIdx === WEEKS.length - 1;
+
+  // progress
+  const pct = WEEKS.length <= 1 ? 100 : Math.round((currentWeekIdx / (WEEKS.length-1)) * 100);
+  document.getElementById("progressFill").style.width = pct + "%";
+
+  // grid
+  const grid = document.getElementById("weekGrid");
+  grid.innerHTML = "";
+
+  for (let gi = 0; gi < 6; gi++) {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + gi);
+
+    const oggi = isSameDay(date, TODAY);
+    const past = isPast(date);
+    const nOre = ORE_PER_GIORNO[gi];
+
+    const col = document.createElement("div");
+    col.className = "day-col" + (oggi ? " is-oggi" : "") + (past ? " is-past" : "");
+
+    let headExtra = oggi ? `<div class="oggi-badge">oggi</div>` : "";
+    col.innerHTML = `
+      <div class="day-head ${oggi ? "is-oggi-head" : ""}">
+        <div class="day-nome">${GIORNI[gi]}</div>
+        <div class="day-data">${fmtDate(date)}</div>
+        ${headExtra}
+      </div>
+      <div class="slots" id="slots-${gi}"></div>`;
+    grid.appendChild(col);
+
+    const slotsEl = col.querySelector(".slots");
+    for (let si = 0; si < nOre; si++) {
+      const sk = slotKey(date, si);
+      const slotEl = document.createElement("div");
+      slotEl.className = "slot";
+      slotEl.onclick = () => openModal(sk, gi, date, si);
+      renderSlotEl(slotEl, sk, si);
+      slotsEl.appendChild(slotEl);
+    }
+  }
+
+  renderStats();
+}
+
+function renderSlotEl(el, sk, si) {
+  const d = data[sk];
+  el.className = "slot" + (d ? ` t-${d.type}` : "");
+  if (!d) {
+    el.innerHTML = `
+      <div class="slot-top"><span class="slot-ora">${ORE_LABEL[si]}</span></div>
+      <div class="slot-empty-wrap"><span class="slot-empty-hint">+ aggiungi</span></div>`;
+  } else {
+    el.innerHTML = `
+      <div class="slot-top">
+        <span class="slot-ora">${ORE_LABEL[si]}</span>
+        <span class="slot-tag">${TYPE_LABEL[d.type]||""}</span>
+      </div>
+      <div class="slot-body">
+        <div class="slot-materia">${esc(d.materia||"—")}</div>
+        ${d.dettagli ? `<div class="slot-argomento">${esc(d.dettagli)}</div>` : ""}
+      </div>`;
+  }
+}
+
+function refreshSlot(sk, gi, si) {
+  const slotsEl = document.getElementById(`slots-${gi}`);
+  if (!slotsEl) return;
+  const el = slotsEl.children[si];
+  if (el) renderSlotEl(el, sk, si);
+  renderStats();
+}
+
+// ─── STATS ──────────────────────────────────────────────────────────
+function renderStats() {
+  // Count for current week
+  const monday = WEEKS[currentWeekIdx];
+  const counts = { verifica:0, studio:0, nota:0, libero:0 };
+  let total = 0;
+  for (let gi = 0; gi < 6; gi++) {
+    const date = new Date(monday); date.setDate(monday.getDate() + gi);
+    const nOre = ORE_PER_GIORNO[gi];
+    for (let si = 0; si < nOre; si++) {
+      const sk = slotKey(date, si);
+      if (data[sk]) { counts[data[sk].type]++; total++; }
+    }
+  }
+  const colors = { verifica:"var(--verifica)", studio:"var(--studio)", nota:"var(--nota)", libero:"var(--libero)" };
+  const labels = { verifica:"Verifiche", studio:"Da studiare", nota:"Note", libero:"Liberi" };
+  const el = document.getElementById("statsStrip");
+  const chips = Object.entries(counts).filter(([,v])=>v>0)
+    .map(([k,v]) => `<div class="chip"><div class="dot" style="background:${colors[k]}"></div><span>${labels[k]}: <strong style="color:${colors[k]}">${v}</strong></span></div>`).join("");
+  el.innerHTML = chips || `<div class="chip" style="color:var(--muted)">Nessun evento questa settimana</div>`;
+}
+
+// ─── MODAL ──────────────────────────────────────────────────────────
+let curGi = null, curSi = null;
+
+function openModal(sk, gi, date, si) {
+  curKey = sk; curGi = gi; curSi = si; curType = null;
+  document.getElementById("mTitle").textContent = `${GIORNI_LONG[gi]} ${fmtDate(date)} · ${ORE_LABEL[si]}`;
+  document.getElementById("inpMateria").value = "";
+  document.getElementById("inpDettagli").value = "";
+  document.querySelectorAll(".tbn").forEach(b => b.className = "tbn");
+
+  const ex = data[sk];
+  if (ex) {
+    selType(ex.type);
+    document.getElementById("inpMateria").value = ex.materia || "";
+    document.getElementById("inpDettagli").value = ex.dettagli || "";
+    document.getElementById("btnDel").style.display = "block";
+  } else {
+    document.getElementById("btnDel").style.display = "none";
+  }
+  document.getElementById("overlay").classList.add("open");
+  setTimeout(() => document.getElementById("inpMateria").focus(), 200);
+}
+
+function closeModal() {
+  document.getElementById("overlay").classList.remove("open");
+  curKey = null;
+}
+
+function selType(type) {
+  curType = type;
+  const map = { verifica:"av", studio:"as", nota:"an", libero:"al" };
+  document.querySelectorAll(".tbn").forEach(b => {
+    b.className = "tbn" + (b.dataset.t === type ? ` ${map[type]}` : "");
+  });
+}
+
+function saveSlot() {
+  if (!curKey) return;
+  if (!curType) {
+    document.querySelector(".type-grid").style.outline = "2px solid var(--verifica)";
+    setTimeout(() => document.querySelector(".type-grid").style.outline = "", 700);
+    return;
+  }
+  const materia = document.getElementById("inpMateria").value.trim();
+  const dettagli = document.getElementById("inpDettagli").value.trim();
+  data[curKey] = { type: curType, materia, dettagli };
+  save();
+  refreshSlot(curKey, curGi, curSi);
+  closeModal();
+}
+
+function delSlot() {
+  if (!curKey) return;
+  delete data[curKey];
+  save();
+  refreshSlot(curKey, curGi, curSi);
+  closeModal();
+}
+
+function resetWeek() {
+  if (!confirm("Cancellare tutti gli slot di questa settimana?")) return;
+  const monday = WEEKS[currentWeekIdx];
+  for (let gi = 0; gi < 6; gi++) {
+    const date = new Date(monday); date.setDate(monday.getDate() + gi);
+    for (let si = 0; si < ORE_PER_GIORNO[gi]; si++) {
+      delete data[slotKey(date, si)];
+    }
+  }
+  save();
+  renderWeek();
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────
+function prevWeek() { if (currentWeekIdx > 0) { currentWeekIdx--; renderWeek(); } }
+function nextWeek() { if (currentWeekIdx < WEEKS.length-1) { currentWeekIdx++; renderWeek(); } }
+function goToday() {
+  for (let i = 0; i < WEEKS.length; i++) {
+    const sat = new Date(WEEKS[i]); sat.setDate(WEEKS[i].getDate() + 5);
+    if (TODAY >= WEEKS[i] && TODAY <= sat) { currentWeekIdx = i; break; }
+  }
+  renderWeek();
+}
+
+// ─── WEEK PICKER ────────────────────────────────────────────────────
+function openWeekPicker() {
+  const list = document.getElementById("wpList");
+  list.innerHTML = "";
+  WEEKS.forEach((mon, idx) => {
+    const sat = new Date(mon); sat.setDate(mon.getDate() + 5);
+    // count events
+    let n = 0;
+    for (let gi = 0; gi < 6; gi++) {
+      const d = new Date(mon); d.setDate(mon.getDate() + gi);
+      for (let si = 0; si < ORE_PER_GIORNO[gi]; si++) {
+        if (data[slotKey(d, si)]) n++;
+      }
+    }
+    const isCur = idx === currentWeekIdx;
+    const item = document.createElement("div");
+    item.className = "week-item" + (isCur ? " current-week" : "");
+    item.innerHTML = `
+      <span class="wi-num">Sett. ${idx+1}</span>
+      <span class="wi-range">${fmtDate(mon)} — ${fmtDate(sat)}</span>
+      ${n > 0 ? `<span class="wi-count">${n} slot</span>` : ""}`;
+    item.onclick = () => { currentWeekIdx = idx; closeWP(); renderWeek(); };
+    list.appendChild(item);
+  });
+  document.getElementById("wpOverlay").classList.add("open");
+  // scroll to current
+  setTimeout(() => {
+    const cur = list.querySelector(".current-week");
+    if (cur) cur.scrollIntoView({ block: "center" });
+  }, 100);
+}
+function closeWP() { document.getElementById("wpOverlay").classList.remove("open"); }
+
+// ─── EVENTS ─────────────────────────────────────────────────────────
+document.getElementById("overlay").addEventListener("click", e => { if (e.target === document.getElementById("overlay")) closeModal(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeModal(); closeWP(); }
+  if ((e.ctrlKey||e.metaKey) && e.key === "Enter") saveSlot();
+  if (e.key === "ArrowLeft") prevWeek();
+  if (e.key === "ArrowRight") nextWeek();
+});
+
+// swipe support
+let touchX = null;
+document.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) < 60) return;
+  if (document.getElementById("overlay").classList.contains("open")) return;
+  if (document.getElementById("wpOverlay").classList.contains("open")) return;
+  if (dx < 0) nextWeek(); else prevWeek();
+}, { passive: true });
+
+// service worker
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────
+load();
+goToday();
+</script>
+</body>
+</html>
